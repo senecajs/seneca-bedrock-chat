@@ -28,3 +28,17 @@
   and the `InvokeModel` call through the AWS SDK against a local
   stand-in of the Bedrock runtime API. The live Bedrock tests skip
   without `AWS_PROFILE`; they were not run on Seneca 4.
+* Tests run on the Node.js test runner (`node:test`) with
+  `node:assert/strict` instead of jest 29. The tests stay in TypeScript:
+  `npm test` compiles them with `src/` into `dist-test/` (`tsc -p test`,
+  ignored by git) and runs them. The 7 tests are the same: 4 run and the 3
+  live Bedrock tests skip without `AWS_PROFILE`, now with that reason in the
+  report. `toEqual` is `deepEqual`, `toMatchObject` is
+  `partialDeepStrictEqual`, `.rejects.toMatchObject` is `assert.rejects`
+  with the error `code`, `toBeDefined` is `notEqual` to `undefined`, and the
+  jest timeouts are `timeout` options. The compile type-checks the tests, so
+  the `defaults` test marks the result of `find_plugin` as defined.
+  `npm test` prints a coverage report of `src/`, as jest did, with no
+  threshold. jest, `@types/jest`, esbuild, esbuild-jest, `jest.config.js`
+  and the `test-watch` script are removed. The repository has an `.nvmrc`
+  that selects Node.js 24.

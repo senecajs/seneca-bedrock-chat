@@ -1,5 +1,8 @@
 /* Copyright © 2024 Seneca Project Contributors, MIT License. */
 
+import { describe, test } from 'node:test'
+import assert from 'node:assert/strict'
+
 import {
   createServer,
   Http2Server,
@@ -20,22 +23,25 @@ import BedrockChat from '../src/BedrockChat'
 // Bedrock, and need the AWS_PROFILE environment variable with Bedrock access.
 // They skip without it.
 const LOCAL = !!process.env.AWS_PROFILE
-const testLive = LOCAL ? test : test.skip
+const LIVE = {
+  skip: LOCAL ? false : 'needs AWS_PROFILE with Bedrock access',
+  timeout: 9999,
+}
 
 
 describe('BedrockChat', () => {
 
   test('happy', async () => {
-    expect(BedrockChat).toBeDefined()
-    expect(BedrockChatDoc).toBeDefined()
+    assert.notEqual(BedrockChat, undefined)
+    assert.notEqual(BedrockChatDoc, undefined)
     const seneca = await makeSeneca()
-    expect(seneca).toBeDefined()
+    assert.notEqual(seneca, undefined)
   })
 
 
   test('defaults', async () => {
     const seneca = await makeSeneca()
-    expect(seneca.find_plugin('BedrockChat').options).toMatchObject({
+    assert.partialDeepStrictEqual(seneca.find_plugin('BedrockChat')!.options, {
       debug: false,
       global: true,
       bedrock: { region: 'us-east-1' },
@@ -54,7 +60,7 @@ describe('BedrockChat', () => {
       bedrock: { region: 'eu-west-1' },
       config: { modelSettings: { maxTokens: null, top_p: 0.9 } },
     })
-    expect(seneca1.find_plugin('BedrockChat').options).toMatchObject({
+    assert.partialDeepStrictEqual(seneca1.find_plugin('BedrockChat')!.options, {
       bedrock: { region: 'eu-west-1' },
       config: {
         model: 'ai21.j2-ultra-v1',
@@ -79,18 +85,18 @@ describe('BedrockChat', () => {
     })
 
     let res1 = await seneca.post('sys:chat,submit:query', { query: 'Q' })
-    expect(res1).toEqual({ ok: true, answer: 'A' })
-    expect(seen[0]).toMatchObject({
+    assert.deepEqual(res1, { ok: true, answer: 'A' })
+    assert.partialDeepStrictEqual(seen[0], {
       chat: 'bedrock',
       query: 'Q',
       prompt: 'Q',
       config: { model: 'ai21.j2-ultra-v1' },
     })
 
-    await expect(seneca.post('sys:chat,submit:query', {}))
-      .rejects.toMatchObject({ code: 'act_invalid_msg' })
-    await expect(seneca.post('sys:chat,submit:query', { query: 1 }))
-      .rejects.toMatchObject({ code: 'act_invalid_msg' })
+    await assert.rejects(seneca.post('sys:chat,submit:query', {}),
+      { code: 'act_invalid_msg' })
+    await assert.rejects(seneca.post('sys:chat,submit:query', { query: 1 }),
+      { code: 'act_invalid_msg' })
   })
 
 
@@ -119,8 +125,8 @@ describe('BedrockChat', () => {
 
       const seneca = await makeSeneca({ bedrock })
       const res1 = await seneca.post('sys:chat,submit:query', { query: 'Q1' })
-      expect(res1).toEqual({ ok: true, answer: 'Jurassic answer.' })
-      expect(calls[0]).toEqual({
+      assert.deepEqual(res1, { ok: true, answer: 'Jurassic answer.' })
+      assert.deepEqual(calls[0], {
         modelId: 'ai21.j2-ultra-v1',
         body: { maxTokens: 1525, temperature: 0.7, prompt: 'Q1', topP: 1 },
       })
@@ -133,8 +139,8 @@ describe('BedrockChat', () => {
         },
       })
       const res2 = await seneca1.post('sys:chat,submit:query', { query: 'Q2' })
-      expect(res2).toEqual({ ok: true, answer: 'Llama answer.' })
-      expect(calls[1]).toEqual({
+      assert.deepEqual(res2, { ok: true, answer: 'Llama answer.' })
+      assert.deepEqual(calls[1], {
         modelId: 'meta.llama3-8b-instruct-v1:0',
         body: { temperature: 0.7, prompt: 'Q2' },
       })
@@ -147,7 +153,7 @@ describe('BedrockChat', () => {
   })
 
 
-  testLive('basic-query', async () => {
+  test('basic-query', LIVE, async () => {
 
     const seneca = await makeSeneca()
     let res1 = await seneca.post('sys:chat,submit:query', {
@@ -156,11 +162,11 @@ describe('BedrockChat', () => {
 
     // console.log('res1', res1)
 
-    expect(res1).toMatchObject({ ok: true })
-  }, 9999)
+    assert.partialDeepStrictEqual(res1, { ok: true })
+  })
 
 
-  testLive('model-query', async () => {
+  test('model-query', LIVE, async () => {
 
     const seneca = await makeSeneca({
       /*
@@ -184,11 +190,11 @@ what is devrel?
 `,
     })
 
-    expect(res1).toMatchObject({ ok: true })
-  }, 9999)
+    assert.partialDeepStrictEqual(res1, { ok: true })
+  })
 
 
-  testLive('model-json-query', async () => {
+  test('model-json-query', LIVE, async () => {
 
     const seneca = await makeSeneca({
       config: {
@@ -215,12 +221,12 @@ Generate a JSON document describing the solar system in the format {"planets":{.
 `,
     })
 
-    expect(res1).toMatchObject({ ok: true })
+    assert.partialDeepStrictEqual(res1, { ok: true })
 
     const json = JSON.parse(res1.answer)
-    expect(json).toMatchObject({ planets: {} })
+    assert.partialDeepStrictEqual(json, { planets: {} })
 
-  }, 9999)
+  })
 
 })
 
