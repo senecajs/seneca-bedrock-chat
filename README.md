@@ -52,11 +52,14 @@ Review the [unit tests](test/BedrockChat.test.ts) for more examples.
 
 ## Options
 
-* `debug` : boolean
-* `global` : boolean
-* `bedrock` : object
-* `config` : object
-* `init$` : boolean
+* `debug` : boolean <i><small>false</small></i>
+* `global` : boolean <i><small>true</small></i>
+* `bedrock.region` : string <i><small>"us-east-1"</small></i>
+* `config.model` : string <i><small>"ai21.j2-ultra-v1"</small></i>
+* `config.modelSettings.temperature` : number | null <i><small>0.7</small></i>
+* `config.modelSettings.region` : string | null <i><small>"us-east-1"</small></i>
+* `config.modelSettings.maxTokens` : number | null <i><small>1525</small></i>
+* `config.modelSettings.topP` : number | null <i><small>1</small></i>
 
 
 <!--END:options-->
@@ -90,6 +93,7 @@ No description provided.
 Invoke LLM with a prompt.
 
 
+
 #### Parameters
 
 
@@ -101,6 +105,7 @@ Invoke LLM with a prompt.
 ### &laquo; `sys:chat,chat:bedrock,submit:query` &raquo;
 
 Submit a chat query, optionally specifying chat provider.
+
 
 
 #### Parameters
